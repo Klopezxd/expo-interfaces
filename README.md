@@ -2,6 +2,9 @@
 
 Presentación web interactiva (10 diapositivas en formato panorámico 16:9) elaborada para la exposición grupal del Segundo Parcial de **Interfaces y Multimedia (NRC 36733)** en la Universidad de las Fuerzas Armadas ESPE.
 
+## Presentación en línea
+- **GitHub Pages:** https://klopezxd.github.io/expo-interfaces/
+
 ## Integrantes
 - Klever Josué López Quilligana
 - José Raúl Pérez Castillo
@@ -14,4 +17,4 @@ Presentación web interactiva (10 diapositivas en formato panorámico 16:9) elab
 - **Docente:** Ing. Germán Ñacato Caiza
 
 ## Despliegue
-Sitio estático puro (sin paso de compilación): `index.html` + `img/`. Listo para desplegar directamente en Vercel.
+Sitio estático puro (sin paso de compilación): `index.html` + `img/` + `.nojekyll`, publicado con GitHub Pages desde la rama `main` (`/ (root)`).
