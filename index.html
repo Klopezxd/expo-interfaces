@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Exposición grupal de Interfaces y Multimedia (ESPE, NRC 36733): Generación de imágenes con IA usando FLUX 3 Image Klein de Black Forest Labs." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%2338bdf8' stroke-width='3'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='system-ui,sans-serif' font-size='26' font-weight='800' fill='%2338bdf8'%3EF3%3C/text%3E%3C/svg%3E" />
+  <title>FLUX 3 Image Klein | Interfaces y Multimedia — ESPE</title>
+  <style>
+    :root {
+      /* Paleta definida de 3 colores principales + neutros de soporte */
+      --bg-app: #070d19;
+      --bg-slide: #0f172a;       /* Color 1: Fondo oscuro institucional */
+      --bg-card: #162238;
+      --bg-card-alt: #1d2d49;
+      --border: #2c3f60;
+      --text-main: #f8fafc;      /* Color 2: Alto contraste para títulos y lectura */
+      --text-muted: #d1dce9;
+      --text-soft: #94a3b8;
+      --accent: #38bdf8;         /* Color 3: Acento principal interactivo */
+      --accent-2: #34d399;
+      --accent-warn: #fbbf24;
+      --accent-danger: #f87171;
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      user-select: text;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .topbar {
+      min-height: 44px;
+      background: rgba(11, 18, 34, 0.98);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      padding: 5px 16px;
+      gap: 8px 12px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .badge-nrc {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--bg-card-alt); border-color: var(--accent); }
+    .btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
+
+    .progress-bar {
+      height: 3px;
+      width: 100%;
+      background: #1e293b;
+      flex-shrink: 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      display: flex;
+      padding: 10px 14px;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #0f172a 0%, #111c33 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: clamp(18px, 2.4vh, 30px) clamp(24px, 3vw, 44px);
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(10px, 1.5vh, 16px);
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: fadeSlide 0.2s ease-out;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: clamp(8px, 1.1vh, 12px);
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .kicker {
+      font-size: clamp(11px, 1.05vw, 13px);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .slide-title {
+      font-size: clamp(22px, 2.25vw, 31px);
+      line-height: 1.18;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .speaker-pill {
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: var(--accent-2);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: clamp(11.5px, 1vw, 13.5px);
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(12px, 1.6vh, 18px);
+      min-height: 0;
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 9px;
+      border-top: 1px solid rgba(44, 63, 96, 0.65);
+      font-size: clamp(11.5px, 0.95vw, 13px);
+      color: var(--text-soft);
+      flex-shrink: 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(14px, 1.8vw, 22px);
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(12px, 1.5vw, 18px);
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .grid-ui {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: clamp(14px, 1.8vw, 22px);
+      flex: 1;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: clamp(16px, 2vh, 24px) clamp(18px, 2vw, 26px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-top {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-accent { border-left: 5px solid var(--accent); }
+    .card-green { border-left: 5px solid var(--accent-2); }
+    .card-warn { border-left: 5px solid var(--accent-warn); }
+    .card-danger { border-left: 5px solid var(--accent-danger); }
+
+    .card h3 {
+      font-size: clamp(16.5px, 1.45vw, 20.5px);
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .card p, .card li {
+      font-size: clamp(14px, 1.22vw, 16.5px);
+      line-height: 1.52;
+      color: var(--text-muted);
+    }
+
+    .card ul {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    code {
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: 0.92em;
+    }
+
+    table {
+      width: 100%;
+      flex: 1;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    th, td {
+      padding: clamp(10px, 1.3vh, 15px) 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: clamp(13.5px, 1.15vw, 15.5px);
+      line-height: 1.45;
+    }
+
+    th { background: #1e293b; color: #ffffff; font-weight: 700; }
+    td { color: var(--text-muted); }
+    tr:last-child td { border-bottom: none; }
+
+    .cover-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 4px 0;
+    }
+
+    .cover-inst {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(22, 34, 56, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 20px;
+    }
+
+    .espe-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #059669, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #ffffff;
+      flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,0.25);
+    }
+
+    .cover-hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px 26px;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.13), transparent 55%), var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      flex: 1;
+    }
+
+    .cover-title {
+      font-size: clamp(30px, 3.6vw, 48px);
+      font-weight: 850;
+      line-height: 1.14;
+      color: #ffffff;
+    }
+
+    .cover-title span { color: var(--accent); }
+
+    .cover-sub {
+      font-size: clamp(16px, 1.45vw, 21px);
+      color: var(--text-muted);
+      max-width: 980px;
+      line-height: 1.45;
+    }
+
+    .cover-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .cover-tag {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .team-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .team-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 15px 18px;
+    }
+
+    .team-chip small {
+      display: block;
+      color: var(--accent);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 11.5px;
+      margin-bottom: 5px;
+    }
+
+    .team-chip strong {
+      font-size: clamp(15px, 1.25vw, 18px);
+      color: #ffffff;
+    }
+
+    .callout {
+      background: rgba(56, 189, 248, 0.11);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 12px;
+      padding: clamp(12px, 1.6vh, 17px) 20px;
+      font-size: clamp(14px, 1.15vw, 16px);
+      color: #e0f2fe;
+      line-height: 1.48;
+      flex-shrink: 0;
+    }
+
+    .callout-green {
+      background: rgba(52, 211, 153, 0.11);
+      border-color: rgba(52, 211, 153, 0.38);
+      color: #d1fae5;
+    }
+
+    .formula-box {
+      background: #091020;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: clamp(14px, 1.2vw, 16.5px);
+      color: #7dd3fc;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .ui-shot-box {
+      background: #091020;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ui-shot-box img {
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .prompt-copy-box {
+      background: #091020;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: clamp(13.5px, 1.1vw, 15px);
+      color: #e2e8f0;
+      flex-shrink: 0;
+    }
+
+    .prompt-formula {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .pf-step {
+      background: #091020;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+
+    .pf-step small {
+      display: block;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .pf-step strong {
+      display: block;
+      font-size: 13.5px;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+
+    .pf-step span {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      display: block;
+    }
+
+    .notes-panel {
+      display: none;
+      background: #090e1a;
+      border-top: 2px solid var(--accent);
+      padding: 12px 24px;
+      max-height: 135px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .notes-panel.open { display: block; }
+    .notes-panel h4 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+    .notes-panel p { font-size: 14px; color: var(--text-muted); line-height: 1.45; }
+
+    .index-modal {
+      display: none;
+      position: fixed;
+      inset: 49px 0 0 0;
+      background: rgba(7, 13, 25, 0.94);
+      z-index: 30;
+      padding: 28px;
+      overflow-y: auto;
+    }
+
+    .index-modal.open { display: block; }
+
+    .index-grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .index-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .index-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .index-item.current { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.12); }
+    .index-item small { color: var(--accent); font-weight: 700; font-size: 12px; }
+    .index-item strong { display: block; margin-top: 4px; font-size: 15px; color: #ffffff; }
+
+    .bbox-canvas {
+      background: #091020;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .svg-box {
+      background: #091020;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1.1;
+    }
+
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      max-height: 250px;
+      display: block;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2, .grid-3, .grid-ui, .team-row, .prompt-formula { grid-template-columns: 1fr; }
+      .slide { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="badge-nrc">ESPE · NRC 36733</span>
+        <span>Interfaces y Multimedia — <strong>FLUX 3 Image Klein</strong></span>
+      </div>
+      <div class="topbar-controls">
+        <button class="btn" id="btnIndex" title="Ver todas las diapositivas">Índice</button>
+        <button class="btn" id="btnNotes" title="Notas del expositor (Tecla N)">Notas (N)</button>
+        <button class="btn" id="btnPrev" title="Diapositiva anterior (Flecha izquierda)">← Anterior</button>
+        <span id="slideCounter" style="font-size:13px; color:#cbd5e1; min-width:48px; text-align:center;">1 / 10</span>
+        <button class="btn" id="btnNext" title="Siguiente diapositiva (Flecha derecha)">Siguiente →</button>
+        <button class="btn" id="btnFull" title="Pantalla completa (Tecla F)">Pantalla completa (F)</button>
+      </div>
+    </header>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <main class="stage-wrap">
+      <!-- SLIDE 1: PORTADA -->
+      <section class="slide active" data-title="Portada Institucional" data-notes="Klever López presenta la carátula, la asignatura, la categoría Imágenes con IA y a los tres integrantes del equipo.">
+        <div class="cover-wrap">
+          <div class="cover-inst">
+            <div class="espe-badge" aria-label="ESPE">ESPE</div>
+            <div>
+              <div class="kicker" style="margin-bottom:2px;">Universidad de las Fuerzas Armadas ESPE · Departamento de Ciencias de la Computación</div>
+              <div style="font-size:clamp(14px, 1.2vw, 17px); color:#cbd5e1;">Asignatura: <strong>Interfaces y Multimedia</strong> · NRC: <strong>36733</strong> · Docente: <strong>Ing. Germán Ñacato Caiza</strong></div>
+            </div>
+          </div>
+
+          <div class="cover-hero">
+            <div class="kicker">Exposición Grupal del Segundo Parcial · Categoría: Imágenes con IA</div>
+            <h1 class="cover-title">Generación de Imágenes con IA: <span>FLUX 3 Image Klein</span></h1>
+            <p class="cover-sub">
+              Diseño de interfaz, proceso interno paso a paso desde el <em>prompt</em> hasta el mapa de bits, ejemplos prácticos en vivo, ventajas, desventajas y recomendaciones de uso multimedia.
+            </p>
+            <div class="cover-tags">
+              <span class="cover-tag">Formato panorámico 16:9</span>
+              <span class="cover-tag">Modelo abierto 5.6B</span>
+              <span class="cover-tag">Espacio Latente y Rectified Flow</span>
+              <span class="cover-tag">Mapas de Bits RGB 24 bpp (1K / 2K / 4K)</span>
+            </div>
+          </div>
+
+          <div class="team-row">
+            <div class="team-chip">
+              <small>Integrante 1 · Introducción, Interfaz y Multimedia</small>
+              <strong>Klever Josué López Quilligana</strong>
+            </div>
+            <div class="team-chip" style="border-top-color: var(--accent-2);">
+              <small style="color: var(--accent-2);">Integrante 2 · Prompt y Proceso Interno</small>
+              <strong>José Raúl Pérez Castillo</strong>
+            </div>
+            <div class="team-chip" style="border-top-color: var(--accent-warn);">
+              <small style="color: var(--accent-warn);">Integrante 3 · Caso Práctico y Conclusiones</small>
+              <strong>Bryan Alejandro Salvatierra Mir</strong>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Herramienta: Black Forest Labs — FLUX 3 Image Klein (Entorno web gratuito)</span>
+          <span>Exposición Grupal · Segundo Parcial</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: INTRODUCCIÓN, OBJETIVOS Y PÚBLICO OBJETIVO -->
+      <section class="slide" data-title="Introducción, Objetivos y Público Objetivo" data-notes="Klever López plantea la introducción, los objetivos de la exposición, el público objetivo de la herramienta y cómo aplica diseño visual y heurísticas de interfaz con tres colores principales.">
+        <div class="slide-header">
+          <div>
+            <div class="kicker">1. Introducción y Enfoque de Interfaz</div>
+            <h2 class="slide-title">Objetivos, Público Destinatario y Diseño Visual de la Herramienta</h2>
+          </div>
+          <span class="speaker-pill">Expositor: Klever López</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card card-accent">
+              <div class="card-top">
+                <h3>Objetivos</h3>
+                <ul>
+                  <li>Explicar qué ocurre internamente cuando una IA genera una imagen en segundos a partir de texto.</li>
+                  <li>Relacionar el archivo obtenido con los fundamentos de mapas de bits, resolución y compresión.</li>
+                  <li>Evaluar sus capacidades prácticas, ventajas y limitaciones en proyectos reales.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="card card-green">
+              <div class="card-top">
+                <h3>Público Objetivo</h3>
+                <ul>
+                  <li><strong>Usuarios iniciales:</strong> Interfaz web simplificada sin instalación ni código, apoyada por un ampliador automático de instrucciones.</li>
+                  <li><strong>Diseñadores y desarrolladores:</strong> Controles avanzados de proporción, cajas espaciales y pesos abiertos auditables.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="card card-warn">
+              <div class="card-top">
+                <h3>Heurísticas y Diseño Visual</h3>
+                <ul>
+                  <li><strong>Paleta de 3 colores:</strong> Fondo oscuro, texto claro de alto contraste y acento visual único para guiar acciones principales.</li>
+                  <li><strong>Jerarquía y tipografía:</strong> Botón primario destacado en <code>Generate</code>, tipografía consistente y controles agrupados por tarea.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout">
+            <strong>Alcance multimedia:</strong> El diseño de la herramienta reduce la carga cognitiva del usuario al traducir operaciones matemáticas de imagen en controles visuales ordenados y accesibles desde el navegador.
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Integración de diseño de interfaces (Unidad 1) y multimedia digital (Unidad 2)</span>
+          <span>Diapositiva 2</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: INTERFAZ REAL Y FUNDAMENTOS DE IMAGEN FIJA -->
+      <section class="slide" data-title="Interfaz Real e Imagen Digital" data-notes="Klever López muestra la interfaz real de FLUX 3 Image Klein y explica el ciclo multimedia junto al cálculo real de peso en memoria para una salida 2K RGB de 24 bits.">
+        <div class="slide-header">
+          <div>
+            <div class="kicker">2. Entorno de Trabajo e Imagen Digital</div>
+            <h2 class="slide-title">Interfaz Real y Propiedades del Mapa de Bits Generado</h2>
+          </div>
+          <span class="speaker-pill">Expositor: Klever López</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-ui">
+            <div class="ui-shot-box">
+              <img src="./img/interfaz_flux3_hf.jpg" alt="Interfaz oficial de FLUX 3 Image Klein en Hugging Face Space" />
+              <div style="font-size:13px; color:#cbd5e1; line-height:1.4;">
+                <strong>Controles visibles:</strong> Texto de entrada, hasta <code>10</code> referencias opcionales, modo <code>16</code> o <code>50</code> pasos, relación de aspecto y resolución <code>1K</code>, <code>2K</code> o <code>4K</code>. En el Space gratuito, el modo <code>Base (50 steps)</code> se limita a <code>1K</code> y <code>4K</code> solo opera en <code>Distilled</code> (~<code>2.5 min</code>).
+              </div>
+            </div>
+
+            <div class="card card-accent">
+              <div class="card-top">
+                <h3>Parámetros Multimedia de Salida</h3>
+                <ul>
+                  <li><strong>Ciclo de producción:</strong> Sustituye la captura física inicial por generación desde texto, manteniendo la edición con referencias y la selección de formato.</li>
+                  <li><strong>Mapa de bits frente a vectorial:</strong> Entrega una matriz fija de píxeles, no trazos vectoriales <code>SVG</code>; por eso se pixela al ampliar manualmente.</li>
+                  <li><strong>Color y densidad:</strong> Opera en modo aditivo <strong>RGB de 24 bits</strong> a <strong>72 ppp</strong> para pantalla, comprimiéndose en JPG, WebP o PNG al descargar.</li>
+                </ul>
+              </div>
+              <div class="formula-box" style="font-size:13.5px; padding:10px 12px;">
+                2K (2048 × 2048 × 3 Bytes) = <strong>12 582 912 Bytes (12.00 MiB crudos)</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Fuente oficial: huggingface.co/spaces/black-forest-labs/flux-3-image-klein</span>
+          <span>Diapositiva 3</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: VISIÓN GENERAL DEL PROCESO INTERNO -->
+      <section class="slide" data-title="Proceso Interno Paso a Paso" data-notes="Raúl Pérez explica la secuencia completa en 4 etapas desde que el usuario escribe el prompt hasta que la GPU entrega el mapa de bits RGB en pantalla.">
+        <div class="slide-header">
+          <div>
+            <div class="kicker">3. Funcionamiento Interno Paso a Paso</div>
+            <h2 class="slide-title">¿Cómo Pasa la IA de un Texto Escrito a un Mapa de Bits en Segundos?</h2>
+          </div>
+          <span class="speaker-pill">Expositor: Raúl Pérez</span>
+        </div>
+        <div class="slide-body">
+          <div class="svg-box">
+            <svg viewBox="0 0 1100 185" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flujo interno de FLUX 3 Image Klein en 4 pasos">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+              </defs>
+              <rect x="10" y="14" width="235" height="156" rx="12" fill="#162238" stroke="#38bdf8" stroke-width="2.2" />
+              <text x="127" y="42" fill="#38bdf8" font-size="13.5" font-weight="700" text-anchor="middle">PASO 1 · DETALLADO</text>
+              <text x="127" y="71" fill="#ffffff" font-size="16" font-weight="700" text-anchor="middle">Ampliador de Prompt</text>
+              <text x="127" y="100" fill="#d1dce9" font-size="13" text-anchor="middle">Completa ideas cortas con</text>
+              <text x="127" y="122" fill="#d1dce9" font-size="13" text-anchor="middle">luz, contraste, estilo</text>
+              <text x="127" y="144" fill="#d1dce9" font-size="13" text-anchor="middle">visual y encuadre.</text>
+
+              <line x1="245" y1="92" x2="283" y2="92" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrow)" />
+
+              <rect x="290" y="14" width="235" height="156" rx="12" fill="#162238" stroke="#34d399" stroke-width="2.2" />
+              <text x="407" y="42" fill="#34d399" font-size="13.5" font-weight="700" text-anchor="middle">PASO 2 · INTERPRETACIÓN</text>
+              <text x="407" y="71" fill="#ffffff" font-size="16" font-weight="700" text-anchor="middle">Codificador Qwen3-VL</text>
+              <text x="407" y="100" fill="#d1dce9" font-size="13" text-anchor="middle">Traduce español o inglés</text>
+              <text x="407" y="122" fill="#d1dce9" font-size="13" text-anchor="middle">y fotos guía a datos</text>
+              <text x="407" y="144" fill="#d1dce9" font-size="13" text-anchor="middle">numéricos en memoria.</text>
+
+              <line x1="525" y1="92" x2="563" y2="92" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrow)" />
+
+              <rect x="570" y="14" width="255" height="156" rx="12" fill="#162238" stroke="#fbbf24" stroke-width="2.2" />
+              <text x="697" y="42" fill="#fbbf24" font-size="13.5" font-weight="700" text-anchor="middle">PASO 3 · BOCETO COMPRIMIDO</text>
+              <text x="697" y="71" fill="#ffffff" font-size="16" font-weight="700" text-anchor="middle">Rectified Flow (16 pasos)</text>
+              <text x="697" y="100" fill="#d1dce9" font-size="13" text-anchor="middle">Construye formas y colores</text>
+              <text x="697" y="122" fill="#d1dce9" font-size="13" text-anchor="middle">sobre una matriz reducida</text>
+              <text x="697" y="144" fill="#d1dce9" font-size="13" text-anchor="middle">llamada Espacio Latente.</text>
+
+              <line x1="825" y1="92" x2="863" y2="92" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrow)" />
+
+              <rect x="870" y="14" width="220" height="156" rx="12" fill="#162238" stroke="#a78bfa" stroke-width="2.2" />
+              <text x="980" y="42" fill="#c4b5fd" font-size="13.5" font-weight="700" text-anchor="middle">PASO 4 · SALIDA RÁSTER</text>
+              <text x="980" y="71" fill="#ffffff" font-size="16" font-weight="700" text-anchor="middle">Decodificador VAE</text>
+              <text x="980" y="100" fill="#d1dce9" font-size="13" text-anchor="middle">Expande la matriz latente</text>
+              <text x="980" y="122" fill="#d1dce9" font-size="13" text-anchor="middle">al mapa de bits RGB 24 bits</text>
+              <text x="980" y="144" fill="#d1dce9" font-size="13" text-anchor="middle">listo en 1K, 2K o 4K.</text>
+            </svg>
+          </div>
+
+          <div class="callout">
+            <strong>Principio operativo:</strong> El sistema no calcula cuatro millones de píxeles RGB uno por uno desde el inicio. Primero traduce el texto a atributos visuales, arma la escena en una matriz comprimida y solo al final expande la imagen al mapa de bits completo.
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Flujo completo desde el texto de entrada hasta la imagen digital final</span>
+          <span>Diapositiva 4</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: FORMATO GENERAL DEL PROMPT Y ESPACIO LATENTE -->
+      <section class="slide" data-title="Formato del Prompt y Espacio Latente" data-notes="Raúl Pérez explica dos claves: primero cuál es el formato general ideal de un prompt para imágenes con IA, y segundo qué hacen PUP, Qwen3-VL y el Espacio Latente para traducir esa estructura a una matriz comprimida.">
+        <div class="slide-header">
+          <div>
+            <div class="kicker">4. Estructura del Prompt y Compresión Interna</div>
+            <h2 class="slide-title">Formato General del Prompt e Interpretación en Espacio Latente</h2>
+          </div>
+          <span class="speaker-pill">Expositor: Raúl Pérez</span>
+        </div>
+        <div class="slide-body">
+          <div>
+            <div style="font-size:13.5px; font-weight:700; color:var(--accent); margin-bottom:8px;">Formato general recomendado del prompt para generar imágenes precisas</div>
+            <div class="prompt-formula">
+              <div class="pf-step">
+                <small>1. Sujeto</small>
+                <strong>Elemento central</strong>
+                <span>Qué objeto, persona o escenario principal aparece.</span>
+              </div>
+              <div class="pf-step" style="border-top-color: var(--accent-2);">
+                <small style="color: var(--accent-2);">2. Contexto</small>
+                <strong>Acción y entorno</strong>
+                <span>Dónde ocurre y qué texto literal debe incluir.</span>
+              </div>
+              <div class="pf-step" style="border-top-color: var(--accent-warn);">
+                <small style="color: var(--accent-warn);">3. Público / Estilo</small>
+                <strong>Lenguaje visual</strong>
+                <span>Ilustración infantil, editorial, técnico o fotorrealista.</span>
+              </div>
+              <div class="pf-step">
+                <small>4. Óptica y Color</small>
+                <strong>Luz y paleta</strong>
+                <span>Contraste, saturación, brillo y 3 colores dominantes.</span>
+              </div>
+              <div class="pf-step" style="border-top-color: var(--accent-2);">
+                <small style="color: var(--accent-2);">5. Distribución</small>
+                <strong>Encuadre y cajas</strong>
+                <span>Primer plano, izquierda/derecha o coordenadas JSON.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card card-accent" style="padding:14px 18px;">
+              <h3>Ampliador <code>PUP</code></h3>
+              <p>Si el usuario omite los pasos 3 al 5, este módulo de 9B completa automáticamente iluminación y encuadre para prevenir resultados pobres.</p>
+            </div>
+            <div class="card card-green" style="padding:14px 18px;">
+              <h3>Codificador <code>Qwen3-VL</code></h3>
+              <p>Convierte el texto en español y las fotos de referencia a valores numéricos en memoria de video para guiar colores y objetos.</p>
+            </div>
+            <div class="card card-warn" style="padding:14px 18px;">
+              <h3>Espacio Latente (<code>VAE</code>)</h3>
+              <p>Reduce la imagen a una rejilla comprimida muchas veces menor que los 12 MiB RGB, acelerando todo el cálculo gráfico.</p>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Paso 1 (Prompt estructurado) + Paso 2 (Codificación y Espacio Latente)</span>
+          <span>Diapositiva 5</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: PASO 3 Y 4 — RECTIFIED FLOW Y VELOCIDAD -->
+      <section class="slide" data-title="Cómo Forma la Imagen en Segundos" data-notes="Raúl Pérez explica cómo el sistema pasa del ruido aleatorio a la imagen definida en 16 pasos rectos frente a 50 pasos tradicionales, y cómo la semilla seed permite reproducir resultados.">
+        <div class="slide-header">
+          <div>
+            <div class="kicker">5. Velocidad y Reproducibilidad</div>
+            <h2 class="slide-title">¿Por Qué Genera en Segundos? Trayectoria Recta y Semilla</h2>
+          </div>
+          <span class="speaker-pill">Expositor: Raúl Pérez</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card card-warn">
+              <div class="card-top">
+                <h3>De Ruido Digital a Imagen Definida</h3>
+                <ul>
+                  <li><strong>Estado inicial:</strong> La matriz comienza con ruido aleatorio, similar a la estática de una pantalla sin señal.</li>
+                  <li><strong>Difusión anterior:</strong> Limpiaba el ruido mediante rodeos curvos de 30 a 50 pasos con doble evaluación por paso.</li>
+                  <li><strong>FLUX 3 (Rectified Flow):</strong> Aprende una <strong>ruta en línea recta</strong> directa desde el ruido hasta la imagen limpia, terminando en solo <strong>16 pasos</strong>.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="card card-accent">
+              <div class="card-top">
+                <h3>Modos de Operación y Semilla (<code>seed</code>)</h3>
+                <ul>
+                  <li><strong>Modo Rápido (16 pasos):</strong> Optimizado para responder en pocos segundos conservando lectura de texto y detalles.</li>
+                  <li><strong>Modo Base (50 pasos):</strong> Realiza el recorrido completo de refinamiento para pruebas técnicas detalladas.</li>
+                  <li><strong>Semilla <code>seed</code>:</strong> Entero que fija el ruido inicial exacto; repetir texto y semilla reproduce la misma imagen.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Criterio del Proceso</th>
+                <th>Modo Rápido (Distilled)</th>
+                <th>Modo Completo (Base)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pasos desde el ruido hasta la imagen</strong></td>
+                <td>16 pasos en línea recta</td>
+                <td>50 pasos de refinamiento progresivo</td>
+              </tr>
+              <tr>
+                <td><strong>Evaluaciones por paso</strong></td>
+                <td>Una sola evaluación directa</td>
+                <td>Doble evaluación guiada por texto</td>
+              </tr>
+              <tr>
+                <td><strong>Uso principal</strong></td>
+                <td>Salidas <code>1K</code>, <code>2K</code> o <code>4K</code> en segundos (~<code>2.5 min</code> en <code>4K</code>)</td>
+                <td>Investigación y ajuste fino (<code>1K</code> en Space gratuito)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="slide-footer">
+          <span>Paso 3 (Limpieza en 16 pasos) + Paso 4 (Reconstrucción final a Mapa de Bits RGB)</span>
+          <span>Diapositiva 6</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: EJEMPLOS PRÁCTICOS DE CAPACIDADES -->
+      <section class="slide" data-title="Capacidades y Jerarquía Espacial" data-notes="Alejandro Salvatierra muestra las tres capacidades prácticas de FLUX 3 Image Klein, destacando cómo las cajas JSON [top, left, bottom, right] aplican jerarquía visual y distribución de espacio en el lienzo.">
+        <div class="slide-header">
+          <div>
+            <div class="kicker">6. Aplicaciones Prácticas y Distribución Visual</div>
+            <h2 class="slide-title">Texto en Español, Multi-Referencia y Jerarquía con Cajas JSON</h2>
+          </div>
+          <span class="speaker-pill">Expositor: Alejandro Salvatierra</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card card-accent">
+              <div class="card-top">
+                <h3>1. Texto a Imagen en Español</h3>
+                <p>Genera escenas completas respetando iluminación y tipografía literal entre comillas para portadas o material educativo.</p>
+              </div>
+            </div>
+            <div class="card card-green">
+              <div class="card-top">
+                <h3>2. Edición Multi-Referencia</h3>
+                <p>Combina hasta <strong>10 imágenes guía</strong> simultáneas para cambiar fondos, conservar un personaje o trasladar objetos con coherencia.</p>
+              </div>
+            </div>
+            <div class="card card-warn">
+              <div class="card-top">
+                <h3>3. Jerarquía Visual con Cajas</h3>
+                <p>Con coordenadas JSON <code>[top, left, bottom, right]</code> sobre escala <code>0–1000</code>, el diseñador define la ubicación y equilibrio entre texto e imagen.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bbox-canvas">
+            <div style="font-size:14px; font-weight:700; color:var(--accent);">Distribución espacial aplicada con Bounding Boxes [top, left, bottom, right] en escala 0 – 1000</div>
+            <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:14px;">
+              <div style="border:2px dashed #38bdf8; border-radius:10px; padding:14px; background:rgba(56,189,248,0.08);">
+                <strong style="color:#7dd3fc; font-size:14px;">Zona Izquierda · [120, 80, 880, 420]</strong>
+                <div style="font-size:14px; color:#d1dce9; margin-top:6px;">Telescopio metálico en primer plano a la izquierda</div>
+              </div>
+              <div style="border:2px dashed #34d399; border-radius:10px; padding:14px; background:rgba(52,211,153,0.08);">
+                <strong style="color:#6ee7b7; font-size:14px;">Zona Superior · [80, 440, 310, 920]</strong>
+                <div style="font-size:14px; color:#d1dce9; margin-top:6px;">Letrero luminoso con texto exacto "CIELO NOCTURNO"</div>
+              </div>
+              <div style="border:2px dashed #fbbf24; border-radius:10px; padding:14px; background:rgba(251,191,36,0.08);">
+                <strong style="color:#fde68a; font-size:14px;">Zona Derecha · [340, 450, 900, 950]</strong>
+                <div style="font-size:14px; color:#d1dce9; margin-top:6px;">Observatorio andino bajo cielo estrellado nítido</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Control de distribución y equilibrio gráfico antes de generar la imagen</span>
+          <span>Diapositiva 7</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: CASO PRÁCTICO EN 2K Y DEMOSTRACIÓN EN VIVO -->
+      <section class="slide" data-title="Caso Práctico 2K y Demo en Vivo" data-notes="Alejandro Salvatierra presenta el caso práctico real en 2048 x 2048 píxeles y abre la demo en vivo con un prompt que sigue la estructura de 5 partes explicada en la Diapositiva 5.">
+        <div class="slide-header">
+          <div>
+            <div class="kicker">7. Caso Práctico y Demostración en Directo</div>
+            <h2 class="slide-title">Resultado Real a 2K y Prueba en Vivo con Prompt Estructurado</h2>
+          </div>
+          <span class="speaker-pill">Expositor: Alejandro Salvatierra</span>
+        </div>
+        <div class="slide-body">
+          <div class="prompt-copy-box">
+            <div>
+              <strong style="color:var(--accent);">Prompt estructurado en español:</strong>
+              <span id="promptText">Ilustración editorial educativa de un observatorio astronómico andino bajo cielo estrellado nítido, con letrero luminoso que dice "CIELO NOCTURNO" en la entrada, paleta de azul nocturno, dorado cálido y blanco, telescopio metálico en primer plano a la izquierda y alto contraste.</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-shrink:0;">
+              <button class="btn" id="btnCopyPrompt">Copiar prompt</button>
+              <a class="btn" href="https://huggingface.co/spaces/black-forest-labs/flux-3-image-klein" target="_blank" rel="noopener noreferrer" style="text-decoration:none; border-color:var(--accent-2); color:var(--accent-2);">Abrir FLUX 3 en vivo ↗</a>
+            </div>
+          </div>
+
+          <div class="grid-ui" style="grid-template-columns: 1.15fr 1fr;">
+            <div class="ui-shot-box">
+              <img src="./img/ejemplo_flux3_2k.jpg" alt="Captura real en FLUX 3 Image Klein del observatorio astronómico con letrero CIELO NOCTURNO a 2048x2048 píxeles" />
+              <div style="font-size:13px; color:#cbd5e1; line-height:1.4;">
+                <strong>Evidencia real generada (<code>2048 × 2048</code>):</strong> Modo <code>Distilled (16 steps)</code>, relación <code>1:1</code>, resolución <code>2K</code>, semilla <code>1160517995</code>, letrero literal <code>"CIELO NOCTURNO"</code> y nitidez sin pérdida de coherencia.
+              </div>
+            </div>
+
+            <div class="card card-green">
+              <div class="card-top">
+                <h3>Pasos de la Prueba en Vivo</h3>
+                <ul>
+                  <li><strong>1. Aplicar formato de 5 partes:</strong> Copiamos el prompt que define sujeto, texto literal, estilo educativo, paleta de 3 colores y encuadre izquierdo.</li>
+                  <li><strong>2. Fijar salida multimedia:</strong> Seleccionamos <code>16</code> pasos, proporción <code>16:9</code> o <code>1:1</code> y resolución <code>2K</code>.</li>
+                  <li><strong>3. Inspeccionar proceso:</strong> Revisamos <code>Prompt the model saw</code> y el número de semilla <code>seed</code>.</li>
+                  <li><strong>4. Iterar edición:</strong> Con <code>Use as reference</code> modificamos la iluminación manteniendo la estructura.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Respaldo visual 2K incluido y enlace directo al entorno oficial</span>
+          <span>Diapositiva 8</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: BONDADES, VENTAJAS Y DESVENTAJAS -->
+      <section class="slide" data-title="Bondades, Ventajas y Desventajas" data-notes="Alejandro Salvatierra presenta de manera equilibrada las bondades, ventajas y desventajas técnicas reales de FLUX 3 Image Klein.">
+        <div class="slide-header">
+          <div>
+            <div class="kicker">8. Evaluación Técnica de la Herramienta</div>
+            <h2 class="slide-title">Bondades, Ventajas y Desventajas de FLUX 3 Image Klein</h2>
+          </div>
+          <span class="speaker-pill">Expositor: Alejandro Salvatierra</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card card-green">
+              <div class="card-top">
+                <h3>Bondades y Ventajas</h3>
+                <ul>
+                  <li><strong>Transparencia y acceso gratuito:</strong> Pesos abiertos de <code>5.6B</code> bajo licencia comunitaria, ejecutables sin costo en la nube o en equipo local.</li>
+                  <li><strong>Velocidad en <code>16</code> pasos:</strong> Entrega imágenes <code>2K</code> en segundos gracias al flujo rectificado en Espacio Latente.</li>
+                  <li><strong>Comprensión en español y texto:</strong> El codificador <code>Qwen3-VL</code> interpreta instrucciones en español y renderiza letreros legibles.</li>
+                  <li><strong>Control de diseño y resolución:</strong> Admite cajas JSON de distribución, hasta <code>10</code> referencias y salida nativa hasta <code>4K</code>.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="card card-danger">
+              <div class="card-top">
+                <h3>Desventajas y Limitaciones</h3>
+                <ul>
+                  <li><strong>Salida únicamente en mapa de bits:</strong> No genera capas editables ni gráficos vectoriales nativos, por lo que no sustituye programas vectoriales en logotipos escalables.</li>
+                  <li><strong>Tiempo en <code>4K</code> y colas compartidas:</strong> Generar en <code>4K</code> tarda cerca de <code>2.5 min</code> y el entorno web gratuito depende de la cuota compartida de GPU.</li>
+                  <li><strong>Cambios del ampliador automático:</strong> Si la instrucción inicial es muy breve, el ampliador puede añadir detalles estéticos no solicitados.</li>
+                  <li><strong>Revisión humana indispensable:</strong> No verifica por sí solo derechos de autor, sesgos ni accesibilidad de contraste para el público final.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Análisis objetivo de capacidades y límites en producción multimedia</span>
+          <span>Diapositiva 9</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: CONCLUSIONES Y RECOMENDACIONES -->
+      <section class="slide" data-title="Conclusiones y Recomendaciones" data-notes="Alejandro Salvatierra cierra la exposición con las conclusiones y recomendaciones prácticas exigidas por el docente al final de toda presentación técnica.">
+        <div class="slide-header">
+          <div>
+            <div class="kicker">9. Cierre de la Exposición</div>
+            <h2 class="slide-title">Conclusiones y Recomendaciones</h2>
+          </div>
+          <span class="speaker-pill">Expositor: Alejandro Salvatierra</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card card-accent">
+              <div class="card-top">
+                <h3>Conclusiones</h3>
+                <ul>
+                  <li><strong>Eficiencia interna comprobada:</strong> La IA logra generar en segundos porque traduce el <em>prompt</em> a un Espacio Latente comprimido y avanza en línea recta en 16 pasos antes de reconstruir el mapa de bits.</li>
+                  <li><strong>Complemento, no reemplazo:</strong> Aunque automatiza la creación visual inicial, los principios de mapas de bits, profundidad de color, tipografía y jerarquía siguen siendo decisivos.</li>
+                  <li><strong>Adaptación al usuario:</strong> Su interfaz permite trabajar tanto a principiantes mediante instrucciones breves como a diseñadores con referencias y coordenadas espaciales.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="card card-green">
+              <div class="card-top">
+                <h3>Recomendaciones</h3>
+                <ul>
+                  <li><strong>Usar el formato completo de prompt:</strong> Especificar siempre sujeto, contexto, público objetivo, paleta de tres colores, iluminación y encuadre.</li>
+                  <li><strong>Elegir resolución nativa adecuada:</strong> Generar directamente en <code>2K</code> o <code>4K</code> en lugar de agrandar una imagen <code>1K</code> para evitar pixelación.</li>
+                  <li><strong>Validar formato y contraste final:</strong> Exportar en PNG para gráficos con texto nítido o WebP/JPG para fotografía, verificando siempre legibilidad y coherencia antes de publicar.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout">
+            <strong>Muchas gracias por su atención.</strong> Quedamos atentos a las preguntas del docente y compañeros. Fuente oficial: Black Forest Labs — <a href="https://huggingface.co/spaces/black-forest-labs/flux-3-image-klein" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc; text-decoration:underline;">FLUX 3 Image Klein en Hugging Face Spaces ↗</a>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>ESPE · Interfaces y Multimedia (NRC 36733) · Presentación web interactiva elaborada con apoyo de IA (sin PowerPoint)</span>
+          <span>Diapositiva 10</span>
+        </div>
+      </section>
+    </main>
+
+    <aside class="notes-panel" id="notesPanel">
+      <h4>Guion y Notas del Expositor</h4>
+      <p id="notesContent"></p>
+    </aside>
+  </div>
+
+  <div class="index-modal" id="indexModal">
+    <div style="max-width:1200px; margin:0 auto 18px auto; display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="font-size:20px; color:#ffffff;">Índice de Diapositivas</h2>
+      <button class="btn" id="btnCloseIndex">Cerrar</button>
+    </div>
+    <div class="index-grid" id="indexGrid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      let current = 0;
+
+      const counterEl = document.getElementById('slideCounter');
+      const progressEl = document.getElementById('progressFill');
+      const notesPanel = document.getElementById('notesPanel');
+      const notesContent = document.getElementById('notesContent');
+      const indexModal = document.getElementById('indexModal');
+      const indexGrid = document.getElementById('indexGrid');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnNotes = document.getElementById('btnNotes');
+      const btnIndex = document.getElementById('btnIndex');
+      const btnCloseIndex = document.getElementById('btnCloseIndex');
+      const btnFull = document.getElementById('btnFull');
+      const btnCopyPrompt = document.getElementById('btnCopyPrompt');
+
+      function renderSlide(idx) {
+        if (idx < 0) idx = 0;
+        if (idx >= slides.length) idx = slides.length - 1;
+        current = idx;
+
+        slides.forEach(s => s.classList.remove('active'));
+        slides[current].classList.add('active');
+
+        counterEl.textContent = `${current + 1} / ${slides.length}`;
+        progressEl.style.width = `${((current + 1) / slides.length) * 100}%`;
+        notesContent.textContent = slides[current].getAttribute('data-notes') || '';
+        buildIndex();
+      }
+
+      function buildIndex() {
+        indexGrid.innerHTML = '';
+        slides.forEach((s, i) => {
+          const card = document.createElement('div');
+          card.className = 'index-item' + (i === current ? ' current' : '');
+          card.innerHTML = `<small>Diapositiva ${i + 1}</small><strong>${s.getAttribute('data-title') || 'Sin título'}</strong>`;
+          card.addEventListener('click', () => {
+            renderSlide(i);
+            indexModal.classList.remove('open');
+          });
+          indexGrid.appendChild(card);
+        });
+      }
+
+      function nextSlide() {
+        if (current < slides.length - 1) renderSlide(current + 1);
+      }
+
+      function prevSlide() {
+        if (current > 0) renderSlide(current - 1);
+      }
+
+      btnNext.addEventListener('click', nextSlide);
+      btnPrev.addEventListener('click', prevSlide);
+
+      btnNotes.addEventListener('click', () => {
+        notesPanel.classList.toggle('open');
+        btnNotes.classList.toggle('active');
+      });
+
+      btnIndex.addEventListener('click', () => {
+        buildIndex();
+        indexModal.classList.toggle('open');
+      });
+
+      btnCloseIndex.addEventListener('click', () => {
+        indexModal.classList.remove('open');
+      });
+
+      btnFull.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      if (btnCopyPrompt) {
+        btnCopyPrompt.addEventListener('click', () => {
+          const text = document.getElementById('promptText').textContent.trim();
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(() => {
+              btnCopyPrompt.textContent = 'Copiado';
+              setTimeout(() => { btnCopyPrompt.textContent = 'Copiar prompt'; }, 1600);
+            });
+          }
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          prevSlide();
+        } else if (e.key.toLowerCase() === 'n') {
+          btnNotes.click();
+        } else if (e.key.toLowerCase() === 'f') {
+          btnFull.click();
+        } else if (e.key === 'Escape') {
+          indexModal.classList.remove('open');
+        }
+      });
+
+      renderSlide(0);
+    })();
+  </script>
+</body>
+</html>
