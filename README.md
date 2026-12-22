@@ -14,4 +14,4 @@ Presentación web interactiva (10 diapositivas en formato panorámico 16:9) elab
 - **Docente:** Ing. Germán Ñacato Caiza
 
 ## Despliegue
-Sitio estático puro (sin paso de compilación): index.html + img/. Listo para desplegar directamente en Vercel.
+Sitio estático puro (sin paso de compilación): `index.html` + `img/`. Listo para desplegar directamente en Vercel.
