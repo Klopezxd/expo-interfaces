@@ -250,7 +250,7 @@
       padding: clamp(16px, 2vh, 24px) clamp(18px, 2vw, 26px);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 12px;
     }
 
@@ -448,6 +448,7 @@
       font-size: clamp(14px, 1.2vw, 16.5px);
       color: #7dd3fc;
       text-align: center;
+      margin-top: auto;
       flex-shrink: 0;
     }
 
@@ -614,8 +615,9 @@
     }
 
     @media (max-width: 960px) {
-      .grid-2, .grid-3, .grid-ui, .team-row, .prompt-formula { grid-template-columns: 1fr; }
-      .slide { padding: 18px; }
+      .grid-2, .grid-3, .grid-ui, .team-row, .prompt-formula { grid-template-columns: 1fr; flex: 0 0 auto; }
+      .slide { padding: 18px; justify-content: flex-start; }
+      .slide-body { flex: 0 0 auto; min-height: auto; justify-content: flex-start; }
       .ui-shot-box img { height: auto; flex: none; max-height: 420px; }
     }
   </style>
